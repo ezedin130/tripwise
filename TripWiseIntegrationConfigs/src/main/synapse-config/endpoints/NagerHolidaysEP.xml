@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<endpoint name="NagerHolidaysEP" xmlns="http://ws.apache.org/ns/synapse">
+    <http method="get" uri-template="https://nagerholidays.com/api/v4/Holidays/{uri.var.countryCode}/{uri.var.year}">
+        <suspendOnFailure>
+            <initialDuration>-1</initialDuration>
+            <progressionFactor>1.0</progressionFactor>
+        </suspendOnFailure>
+        <markForSuspension>
+            <retriesBeforeSuspension>0</retriesBeforeSuspension>
+        </markForSuspension>
+    </http>
+</endpoint>

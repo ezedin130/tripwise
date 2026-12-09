@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="TripWiseProviderJobWorkerSequence" trace="disable" xmlns="http://ws.apache.org/ns/synapse">
+    <log level="custom">
+        <property name="WORKER_STATUS" value="TripWise provider job worker started"/>
+    </log>
+    <dataServiceCall serviceName="TripWiseDataService">
+        <operations type="single">
+            <operation name="claimProviderJobs">
+                <param name="batchSize" value="1"/>
+            </operation>
+        </operations>
+        <source type="inline"/>
+        <target type="body"/>
+    </dataServiceCall>
+    <log level="custom">
+        <property name="WORKER_RESULT" value="Provider jobs claimed"/>
+        <property expression="count(//*[local-name()='Job'])" name="CLAIMED_JOBS"/>
+    </log>
+    <log level="full"/>
+    <drop/>
+</sequence>

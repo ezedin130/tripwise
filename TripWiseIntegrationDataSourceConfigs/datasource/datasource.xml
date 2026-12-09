@@ -1,0 +1,15 @@
+<datasource>
+  <name>TripWiseDatasource</name>
+  <description>TripWise PostgreSQL datasource</description>
+  <jndiConfig useDataSourceFactory="false">
+    <name>TripWiseDB</name>
+  </jndiConfig>
+  <definition type="RDBMS">
+    <configuration>
+      <driverClassName>org.postgresql.Driver</driverClassName>
+      <url>jdbc:postgresql://localhost:5432/tripwise</url>
+      <username>postgres</username>
+      <password>1122</password>
+    </configuration>
+  </definition>
+</datasource>

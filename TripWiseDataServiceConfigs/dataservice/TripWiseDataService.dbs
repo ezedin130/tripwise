@@ -1,0 +1,534 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data name="TripWiseDataService"
+      transports="http https local">
+
+    <config id="TripWiseDBConfig">
+    <property name="org.wso2.ws.dataservice.driver">org.postgresql.Driver</property>
+    <property name="org.wso2.ws.dataservice.protocol">jdbc:postgresql://localhost:5432/tripwise</property>
+    <property name="org.wso2.ws.dataservice.user">postgres</property>
+    <property name="org.wso2.ws.dataservice.password">1122</property>
+</config>
+
+    <!-- Save or update a destination -->
+    <query id="saveDestinationQuery"
+           useConfig="TripWiseDBConfig">
+
+        <sql>
+            
+SELECT * FROM public.upsert_tripwise_destination(
+    CAST(:provider AS VARCHAR(40)),
+    CAST(:providerLocationId AS VARCHAR(100)),
+    CAST(:name AS VARCHAR(150)),
+    CAST(:country AS VARCHAR(100)),
+    CAST(:countryCode AS CHAR(2)),
+    CAST(:latitude AS NUMERIC(10,7)),
+    CAST(:longitude AS NUMERIC(10,7)),
+    CAST(:timezone AS VARCHAR(100))
+)
+
+        </sql>
+
+        <result element="Destinations" rowName="Destination">
+            <element column="id" name="id" xsdType="long"/>
+            <element column="provider" name="provider" xsdType="string"/>
+            <element column="provider_location_id"
+                     name="providerLocationId"
+                     xsdType="string"/>
+            <element column="name" name="name" xsdType="string"/>
+            <element column="country" name="country" xsdType="string"/>
+            <element column="country_code" name="countryCode" xsdType="string"/>
+            <element column="latitude" name="latitude" xsdType="double"/>
+            <element column="longitude" name="longitude" xsdType="double"/>
+            <element column="timezone" name="timezone" xsdType="string"/>
+            <element column="created_at" name="createdAt" xsdType="dateTime"/>
+            <element column="updated_at" name="updatedAt" xsdType="dateTime"/>
+        </result>
+
+        <param name="provider" sqlType="STRING"/>
+        <param name="providerLocationId" sqlType="STRING"/>
+        <param name="name" sqlType="STRING"/>
+        <param name="country" sqlType="STRING"/>
+        <param name="countryCode" sqlType="STRING"/>
+        <param name="latitude" sqlType="DOUBLE"/>
+        <param name="longitude" sqlType="DOUBLE"/>
+        <param name="timezone" sqlType="STRING"/>
+
+    </query>
+
+    <!-- Retrieve one destination -->
+    <query id="getDestinationByIdQuery"
+           useConfig="TripWiseDBConfig">
+
+        <sql>
+            SELECT
+                id,
+                provider,
+                provider_location_id,
+                name,
+                country,
+                country_code,
+                latitude,
+                longitude,
+                timezone,
+                created_at,
+                updated_at
+            FROM destinations
+            WHERE id = :id
+        </sql>
+
+        <result element="Destinations" rowName="Destination">
+            <element column="id" name="id" xsdType="long"/>
+            <element column="provider" name="provider" xsdType="string"/>
+            <element column="provider_location_id"
+                     name="providerLocationId"
+                     xsdType="string"/>
+            <element column="name" name="name" xsdType="string"/>
+            <element column="country" name="country" xsdType="string"/>
+            <element column="country_code" name="countryCode" xsdType="string"/>
+            <element column="latitude" name="latitude" xsdType="double"/>
+            <element column="longitude" name="longitude" xsdType="double"/>
+            <element column="timezone" name="timezone" xsdType="string"/>
+            <element column="created_at" name="createdAt" xsdType="dateTime"/>
+            <element column="updated_at" name="updatedAt" xsdType="dateTime"/>
+        </result>
+
+        <param name="id" sqlType="BIGINT"/>
+
+    </query>
+
+    <!-- Operations exposed to the Data Service Call mediator -->
+
+    <operation name="saveDestination">
+        <call-query href="saveDestinationQuery">
+            <with-param name="provider" query-param="provider"/>
+            <with-param name="providerLocationId"
+                        query-param="providerLocationId"/>
+            <with-param name="name" query-param="name"/>
+            <with-param name="country" query-param="country"/>
+            <with-param name="countryCode" query-param="countryCode"/>
+            <with-param name="latitude" query-param="latitude"/>
+            <with-param name="longitude" query-param="longitude"/>
+            <with-param name="timezone" query-param="timezone"/>
+        </call-query>
+    </operation>
+
+    <operation name="getDestinationById">
+        <call-query href="getDestinationByIdQuery">
+            <with-param name="id" query-param="id"/>
+        </call-query>
+    </operation>
+
+<!-- CREATE TRIP -->
+<query id="createTripQuery" useConfig="TripWiseDBConfig">
+    <sql>
+        SELECT * FROM public.create_trip(
+            CAST(:title AS VARCHAR),
+            CAST(:destinationId AS BIGINT),
+            CAST(:startDate AS DATE),
+            CAST(:endDate AS DATE),
+            CAST(:budget AS NUMERIC),
+            CAST(:budgetCurrency AS CHAR(3)),
+            CAST(:targetCurrency AS CHAR(3))
+        )
+    </sql>
+
+    <!-- Declare every SQL input parameter -->
+    <param name="title" sqlType="STRING"/>
+    <param name="destinationId" sqlType="STRING"/>
+    <param name="startDate" sqlType="STRING"/>
+    <param name="endDate" sqlType="STRING"/>
+    <param name="budget" sqlType="STRING"/>
+    <param name="budgetCurrency" sqlType="STRING"/>
+    <param name="targetCurrency" sqlType="STRING"/>
+
+    <result element="TripResult" rowName="Trip">
+    <element name="id" column="id" xsdType="long"/>
+    <element name="title" column="title" xsdType="string"/>
+    <element name="destination_id" column="destination_id" xsdType="long"/>
+    <element name="start_date" column="start_date" xsdType="date"/>
+    <element name="end_date" column="end_date" xsdType="date"/>
+    <element name="budget" column="budget" xsdType="decimal"/>
+    <element name="budget_currency" column="budget_currency" xsdType="string"/>
+    <element name="target_currency" column="target_currency" xsdType="string"/>
+    <element name="status" column="status" xsdType="string"/>
+</result>
+</query>
+
+<!-- LIST ACTIVE TRIPS -->
+<query id="getActiveTripsQuery" useConfig="TripWiseDBConfig">
+    <sql>
+        SELECT * FROM public.get_active_trips()
+    </sql>
+    <result element="Trips" rowName="Trip">
+        <element name="id" column="id" xsdType="long"/>
+        <element name="title" column="title" xsdType="string"/>
+        <element name="destinationId" column="destination_id" xsdType="long"/>
+        <element name="startDate" column="start_date" xsdType="date"/>
+        <element name="endDate" column="end_date" xsdType="date"/>
+        <element name="budget" column="budget" xsdType="decimal"/>
+        <element name="budgetCurrency" column="budget_currency" xsdType="string"/>
+        <element name="targetCurrency" column="target_currency" xsdType="string"/>
+        <element name="status" column="status" xsdType="string"/>
+        <element name="createdAt" column="created_at" xsdType="dateTime"/>
+        <element name="updatedAt" column="updated_at" xsdType="dateTime"/>
+        <element name="deletedAt" column="deleted_at" xsdType="dateTime" optional="true"/>
+    </result>
+</query>
+
+<!-- GET ONE ACTIVE TRIP -->
+<query id="getActiveTripByIdQuery" useConfig="TripWiseDBConfig">
+    <sql>
+        SELECT * FROM public.get_active_trip_by_id(
+            CAST(:id AS BIGINT)
+        )
+    </sql>
+    <param name="id" sqlType="STRING"/>
+    <result element="TripResult" rowName="Trip">
+        <element name="id" column="id" xsdType="long"/>
+        <element name="title" column="title" xsdType="string"/>
+        <element name="destinationId" column="destination_id" xsdType="long"/>
+        <element name="startDate" column="start_date" xsdType="date"/>
+        <element name="endDate" column="end_date" xsdType="date"/>
+        <element name="budget" column="budget" xsdType="decimal"/>
+        <element name="budgetCurrency" column="budget_currency" xsdType="string"/>
+        <element name="targetCurrency" column="target_currency" xsdType="string"/>
+        <element name="status" column="status" xsdType="string"/>
+        <element name="createdAt" column="created_at" xsdType="dateTime"/>
+        <element name="updatedAt" column="updated_at" xsdType="dateTime"/>
+        <element name="deletedAt" column="deleted_at" xsdType="dateTime" optional="true"/>
+    </result>
+</query>
+
+<!-- SOFT DELETE TRIP -->
+<query id="softDeleteTripQuery" useConfig="TripWiseDBConfig">
+    <sql>
+        SELECT * FROM public.soft_delete_trip(
+            CAST(:id AS BIGINT)
+        )
+    </sql>
+    <param name="id" sqlType="STRING"/>
+    <result element="TripResult" rowName="Trip">
+        <element name="id" column="id" xsdType="long"/>
+        <element name="title" column="title" xsdType="string"/>
+        <element name="destinationId" column="destination_id" xsdType="long"/>
+        <element name="startDate" column="start_date" xsdType="date"/>
+        <element name="endDate" column="end_date" xsdType="date"/>
+        <element name="budget" column="budget" xsdType="decimal"/>
+        <element name="budgetCurrency" column="budget_currency" xsdType="string"/>
+        <element name="targetCurrency" column="target_currency" xsdType="string"/>
+        <element name="status" column="status" xsdType="string"/>
+        <element name="createdAt" column="created_at" xsdType="dateTime"/>
+        <element name="updatedAt" column="updated_at" xsdType="dateTime"/>
+        <element name="deletedAt" column="deleted_at" xsdType="dateTime" optional="true"/>
+    </result>
+</query>
+<query id="getActiveTripDetailsForBriefingQuery" useConfig="TripWiseDBConfig">
+   <sql><![CDATA[
+      SELECT t.status,
+             t.target_currency,
+             t.start_date,
+             t.end_date,
+             d.name,
+             d.country,
+             d.country_code
+      FROM trips t
+      LEFT JOIN destinations d
+        ON d.id = t.destination_id
+      WHERE t.id = CAST(:id AS BIGINT)
+        AND t.status <> 'CANCELLED'
+   ]]> </sql>
+   <param name="id" sqlType="STRING" />
+   <result element="TripDetailsCollection" rowName="TripDetails" defaultNamespace="">
+      <element column="status" name="status" xsdType="xs:string" />
+       <element column="start_date" name="startDate" xsdType="xs:string" />
+        <element column="end_date" name="endDate" xsdType="xs:string" />
+      <element column="target_currency" name="currency" xsdType="xs:string" />
+      <element column="name" name="name" xsdType="xs:string" />
+      <element column="country" name="country" xsdType="xs:string" />
+      <element column="country_code" name="country_code" xsdType="xs:string" />
+   </result>
+</query>
+
+<query id="createBriefingSnapshotQuery" useConfig="TripWiseDBConfig">
+    <sql>
+        SELECT * FROM public.create_briefing_snapshot(
+            CAST(:tripId AS BIGINT),
+            CAST(:destinationId AS BIGINT),
+            CAST(:startDate AS DATE),
+            CAST(:endDate AS DATE),
+            CAST(:baseCurrency AS CHAR(3)),
+            CAST(:targetCurrency AS CHAR(3))
+        )
+    </sql>
+
+    <!-- Declare every SQL input parameter -->
+    <param name="tripId" sqlType="STRING"/>
+    <param name="destinationId" sqlType="STRING"/>
+    <param name="startDate" sqlType="STRING"/>
+    <param name="endDate" sqlType="STRING"/>
+    <param name="baseCurrency" sqlType="STRING"/>
+    <param name="targetCurrency" sqlType="STRING"/>
+
+    <result element="BriefingSnapshotResult" rowName="Briefing">
+    <element name="id" column="id" xsdType="long"/>
+    <element name="trip_id" column="trip_id" xsdType="string"/>
+    <element name="destination_id" column="destination_id" xsdType="long"/>
+    <element name="start_date" column="start_date" xsdType="date"/>
+    <element name="end_date" column="end_date" xsdType="date"/>
+    <element name="base_currency" column="base_currency" xsdType="string"/>
+    <element name="target_currency" column="target_currency" xsdType="string"/>
+    <element name="status" column="status" xsdType="string"/>
+</result>
+</query>
+
+<query id="createBriefingProviderJobsQuery"
+       useConfig="TripWiseDBConfig">
+
+    <sql>
+        SELECT public.create_briefing_provider_jobs(
+            CAST(:briefingId AS BIGINT)
+        )
+    </sql>
+
+    <param name="briefingId" sqlType="STRING"/>
+
+    <result element="JobCreationResult" rowName="Result">
+        <element name="insertedCount"
+                 column="create_briefing_provider_jobs"
+                 xsdType="integer"/>
+    </result>
+
+</query>
+
+<query id="claimProviderJobsQuery" useConfig="TripWiseDBConfig">
+    <sql>
+        SELECT *
+        FROM public.claim_tripwise_provider_jobs(
+            CAST(:batchSize AS INTEGER)
+        )
+    </sql>
+
+    <param name="batchSize" sqlType="INTEGER"/>
+
+    <result element="ClaimedJobs" rowName="Job">
+        <element name="id" column="id" xsdType="long"/>
+        <element name="briefingId" column="briefing_id" xsdType="long"/>
+        <element name="provider" column="provider" xsdType="string"/>
+        <element name="status" column="status" xsdType="string"/>
+        <element name="attemptCount" column="attempt_count" xsdType="integer"/>
+        <element name="maxAttempts" column="max_attempts" xsdType="integer"/>
+        <element name="cycleAttemptCount" column="cycle_attempt_count" xsdType="integer"/>
+        <element name="recoveryCycles" column="recovery_cycles" xsdType="integer"/>
+        <element name="maxRecoveryCycles" column="max_recovery_cycles" xsdType="integer"/>
+        <element name="nextRetryAt" column="next_retry_at" xsdType="dateTime"/>
+        <element name="lastError" column="last_error" xsdType="string"/>
+    </result>
+</query>
+
+<query id="getBriefingProviderContextQuery"
+       useConfig="TripWiseDBConfig">
+
+    <sql>
+        
+SELECT
+    bs.id AS briefing_id,
+    bs.destination_id,
+    bs.start_date,
+    bs.end_date,
+    t.budget_currency,
+    bs.target_currency,
+    d.country_code,
+    d.latitude,
+    d.longitude
+FROM public.briefing_snapshots bs
+JOIN public.destinations d
+    ON d.id = bs.destination_id
+JOIN public.trips t
+    ON t.id = bs.trip_id
+WHERE bs.id = CAST(:briefingId AS BIGINT)
+  AND t.deleted_at IS NULL;
+
+    </sql>
+
+    <param name="briefingId" sqlType="BIGINT"/>
+
+    <result element="BriefingContext" rowName="Context">
+        <element name="briefingId" column="briefing_id" xsdType="long"/>
+        <element name="destinationId" column="destination_id" xsdType="long"/>
+        <element name="startDate" column="start_date" xsdType="date"/>
+        <element name="endDate" column="end_date" xsdType="date"/>
+        <element name="budgetCurrency" column="budget_currency" xsdType="string"/>
+        <element name="targetCurrency" column="target_currency" xsdType="string"/>
+        <element name="countryCode" column="country_code" xsdType="string"/>
+        <element name="latitude" column="latitude" xsdType="double"/>
+        <element name="longitude" column="longitude" xsdType="double"/>
+    </result>
+
+</query>
+<query id="saveHolidayProviderResponseQuery"
+       useConfig="TripWiseDBConfig">
+    <sql>
+        SELECT public.save_tripwise_holiday_provider_response(
+            CAST(:providerJobId AS BIGINT),
+            CAST(:attemptNumber AS INTEGER),
+            :countryCode,
+            :year,
+            CAST(:httpStatus AS INTEGER),
+            :rawPayload
+        ) AS provider_response_id
+    </sql>
+
+    <result element="ProviderResponse" rowName="Row">
+        <element column="provider_response_id"
+                 name="providerResponseId"
+                 xsdType="long"/>
+    </result>
+
+    <param name="providerJobId" sqlType="BIGINT"/>
+    <param name="attemptNumber" sqlType="INTEGER"/>
+    <param name="countryCode" sqlType="STRING"/>
+    <param name="year" sqlType="STRING"/>
+    <param name="httpStatus" sqlType="INTEGER"/>
+    <param name="rawPayload" sqlType="STRING"/>
+</query>
+<query id="saveProviderResponseQuery"
+       useConfig="TripWiseDBConfig">
+    <sql>
+        SELECT public.save_tripwise_provider_response(
+            CAST(:providerJobId AS BIGINT),
+            CAST(:attemptNumber AS INTEGER),
+            :operation,
+            :requestParameters,
+            CAST(:httpStatus AS INTEGER),
+            :outcome,
+            :rawPayload,
+            :errorMessage,
+            CAST(:durationMs AS BIGINT)
+        ) AS response_id
+    </sql>
+
+    <param name="providerJobId" sqlType="BIGINT"/>
+    <param name="attemptNumber" sqlType="INTEGER"/>
+    <param name="operation" sqlType="STRING"/>
+    <param name="requestParameters" sqlType="STRING"/>
+    <param name="httpStatus" sqlType="INTEGER"/>
+    <param name="outcome" sqlType="STRING"/>
+    <param name="rawPayload" sqlType="STRING"/>
+    <param name="errorMessage" sqlType="STRING"/>
+    <param name="durationMs" sqlType="BIGINT"/>
+
+    <result element="SaveProviderResponseResult"
+            rowName="Result">
+        <element name="responseId"
+                 column="response_id"
+                 xsdType="long"/>
+    </result>
+</query>
+
+
+
+<!-- OPERATIONS -->
+<operation name="createTrip">
+    <call-query href="createTripQuery">
+        <with-param name="title" query-param="title"/>
+        <with-param name="destinationId" query-param="destinationId"/>
+        <with-param name="startDate" query-param="startDate"/>
+        <with-param name="endDate" query-param="endDate"/>
+        <with-param name="budget" query-param="budget"/>
+        <with-param name="budgetCurrency" query-param="budgetCurrency"/>
+        <with-param name="targetCurrency" query-param="targetCurrency"/>
+    </call-query>
+</operation>
+
+<operation name="getActiveTrips">
+    <call-query href="getActiveTripsQuery"/>
+</operation>
+
+<operation name="getActiveTripById">
+    <call-query href="getActiveTripByIdQuery">
+        <with-param name="id" query-param="id"/>
+    </call-query>
+</operation>
+
+<operation name="softDeleteTrip">
+    <call-query href="softDeleteTripQuery">
+        <with-param name="id" query-param="id"/>
+    </call-query>
+</operation>
+<operation name="getActiveTripDetailsForBriefing">
+   <description>Fetch active (non-deleted) trip and destination details by ID</description>
+   <call-query href="getActiveTripDetailsForBriefingQuery">
+      <with-param name="id" query-param="id" />
+   </call-query>
+</operation>
+<operation name="createBriefingSnapshot">
+    <call-query href="createBriefingSnapshotQuery">
+        <with-param name="tripId" query-param="tripId"/>
+        <with-param name="destinationId" query-param="destinationId"/>
+        <with-param name="startDate" query-param="startDate"/>
+        <with-param name="endDate" query-param="endDate"/>
+        <with-param name="baseCurrency" query-param="baseCurrency"/>
+        <with-param name="targetCurrency" query-param="targetCurrency"/>
+    </call-query>
+</operation>
+
+<operation name="createBriefingProviderJobs">
+    <call-query href="createBriefingProviderJobsQuery">
+        <with-param name="briefingId"
+                    query-param="briefingId"/>
+    </call-query>
+</operation>
+
+<operation name="claimProviderJobs">
+    <call-query href="claimProviderJobsQuery">
+        <with-param name="batchSize" query-param="batchSize"/>
+    </call-query>
+</operation>
+
+<operation name="getBriefingProviderContext">
+    <call-query href="getBriefingProviderContextQuery">
+        <with-param name="briefingId" query-param="briefingId"/>
+    </call-query>
+</operation>
+<operation name="saveHolidayProviderResponse">
+    <call-query href="saveHolidayProviderResponseQuery">
+        <with-param name="providerJobId"
+                    query-param="providerJobId"/>
+        <with-param name="attemptNumber"
+                    query-param="attemptNumber"/>
+        <with-param name="countryCode"
+                    query-param="countryCode"/>
+        <with-param name="year"
+                    query-param="year"/>
+        <with-param name="httpStatus"
+                    query-param="httpStatus"/>
+        <with-param name="rawPayload"
+                    query-param="rawPayload"/>
+    </call-query>
+</operation>
+
+<operation name="saveProviderResponse">
+    <call-query href="saveProviderResponseQuery">
+        <with-param name="providerJobId"
+                    query-param="providerJobId"/>
+        <with-param name="attemptNumber"
+                    query-param="attemptNumber"/>
+        <with-param name="operation"
+                    query-param="operation"/>
+        <with-param name="requestParameters"
+                    query-param="requestParameters"/>
+        <with-param name="httpStatus"
+                    query-param="httpStatus"/>
+        <with-param name="outcome"
+                    query-param="outcome"/>
+        <with-param name="rawPayload"
+                    query-param="rawPayload"/>
+        <with-param name="errorMessage"
+                    query-param="errorMessage"/>
+        <with-param name="durationMs"
+                    query-param="durationMs"/>
+    </call-query>
+</operation>
+
+
+</data>

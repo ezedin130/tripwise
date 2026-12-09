@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="TripWiseFetchHolidaysSequence" trace="disable" xmlns="http://ws.apache.org/ns/synapse">
+    <!-- Retrieve the briefing and destination information -->
+    <property name="providerJobId" scope="default" type="STRING" value="8"/>
+    <property name="attemptNumber" scope="default" type="STRING" value="5"/>
+    <log level="custom">
+        <property expression="get-property('briefingId')" name="DEBUG_SEQUENCE_BRIEFING_ID"/>
+    </log>
+    <payloadFactory media-type="xml">
+        <format>
+            <getBriefingProviderContext xmlns="http://ws.wso2.org/dataservice">
+                <briefingId>$1</briefingId>
+            </getBriefingProviderContext>
+        </format>
+        <args>
+            <arg evaluator="xml" expression="get-property('briefingId')"/>
+        </args>
+    </payloadFactory>
+    <dataServiceCall serviceName="TripWiseDataService">
+        <source type="body"/>
+        <target type="body"/>
+    </dataServiceCall>
+    <!-- Extract the values returned by the Data Service -->
+    <property expression="//*[local-name()='Context']/*[local-name()='countryCode']/text()" name="countryCode" scope="default" type="STRING"/>
+    <property expression="//*[local-name()='Context']/*[local-name()='startDate']/text()" name="startDate" scope="default" type="STRING"/>
+    <property expression="//*[local-name()='Context']/*[local-name()='endDate']/text()" name="endDate" scope="default" type="STRING"/>
+    <!-- Nager.Date requires the year and country code -->
+    <property expression="get-property('countryCode')" name="uri.var.countryCode" scope="default" type="STRING"/>
+    <property expression="substring(get-property('startDate'), 1, 4)" name="uri.var.year" scope="default" type="STRING"/>
+    <!-- Log the values being used -->
+    <log level="custom">
+        <property expression="get-property('countryCode')" name="HOLIDAY_COUNTRY"/>
+        <property expression="get-property('uri.var.year')" name="HOLIDAY_YEAR"/>
+        <property expression="get-property('startDate')" name="HOLIDAY_START_DATE"/>
+        <property expression="get-property('endDate')" name="HOLIDAY_END_DATE"/>
+    </log>
+    <!-- Call Nager.Date -->
+    <call>
+        <endpoint key="NagerHolidaysEP"/>
+    </call>
+    <!-- Inspect the provider response -->
+    <enrich>
+        <source clone="true" type="body"/>
+        <target property="holidayRawResponse" type="property"/>
+    </enrich>
+    <!-- Confirm the provider response was captured -->
+    <log level="custom">
+        <property expression="json-eval($)" name="HOLIDAY_JSON_BEFORE_SAVE"/>
+    </log>
+    <log level="custom">
+        <property name="HOLIDAYS_PROVIDER" value="Nager.Date response received"/>
+        <property expression="boolean(get-property('holidayRawResponse'))" name="HOLIDAYS_RAW_RESPONSE_CAPTURED"/>
+    </log>
+    <!-- Restore the original response as the message body -->
+    <!-- Restore the original Nager.Date JSON response -->
+    <enrich>
+        <source clone="true" property="holidayRawResponse" type="property"/>
+        <target type="body"/>
+    </enrich>
+    <!-- Prepare request metadata -->
+    <property name="requestParameters" scope="default" type="STRING" value="{&quot;countryCode&quot;:&quot;FR&quot;,&quot;year&quot;:&quot;2027&quot;}"/>
+    <!-- Build the Data Service request -->
+    <payloadFactory media-type="xml">
+        <format>
+            <saveProviderResponse xmlns="http://ws.wso2.org/dataservice">
+                <providerJobId>$1</providerJobId>
+                <attemptNumber>$2</attemptNumber>
+                <operation>$3</operation>
+                <requestParameters>$4</requestParameters>
+                <httpStatus>$5</httpStatus>
+                <outcome>$6</outcome>
+                <rawPayload>$7</rawPayload>
+                <errorMessage>$8</errorMessage>
+                <durationMs>$9</durationMs>
+            </saveProviderResponse>
+        </format>
+        <args>
+            <arg evaluator="xml" expression="get-property('providerJobId')"/>
+            <arg evaluator="xml" expression="get-property('attemptNumber')"/>
+            <arg value="NAGER_PUBLIC_HOLIDAYS"/>
+            <arg evaluator="xml" expression="get-property('requestParameters')"/>
+            <arg value="200"/>
+            <arg value="SUCCESS"/>
+            <arg evaluator="json" expression="$"/>
+            <arg value=""/>
+            <arg value="0"/>
+        </args>
+    </payloadFactory>
+    <!-- Save the provider response in PostgreSQL -->
+    <log level="full"/>
+    <dataServiceCall serviceName="TripWiseDataService">
+        <source type="body"/>
+        <target type="body"/>
+    </dataServiceCall>
+    <!-- Extract the generated provider response ID -->
+    <property expression="//*[local-name()='responseId']/text()" name="providerResponseId" scope="default" type="STRING"/>
+    <!-- Confirm the database save -->
+    <log level="custom">
+        <property name="PROVIDER_RESPONSE_SAVE" value="Data Service save operation completed"/>
+        <property expression="get-property('providerJobId')" name="SAVED_PROVIDER_JOB_ID"/>
+        <property expression="get-property('providerResponseId')" name="SAVED_PROVIDER_RESPONSE_ID"/>
+        <property expression="get-property('attemptNumber')" name="SAVED_ATTEMPT_NUMBER"/>
+    </log>
+    <log level="full"/>
+</sequence>

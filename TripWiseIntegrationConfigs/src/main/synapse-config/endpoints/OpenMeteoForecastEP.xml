@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<endpoint name="OpenMeteoForecastEP" xmlns="http://ws.apache.org/ns/synapse">
+    <http method="get" uri-template="https://api.open-meteo.com/v1/forecast?latitude={uri.var.latitude}&amp;longitude={uri.var.longitude}&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&amp;timezone=auto&amp;start_date={uri.var.startDate}&amp;end_date={uri.var.endDate}">
+        <suspendOnFailure>
+            <initialDuration>-1</initialDuration>
+            <progressionFactor>1.0</progressionFactor>
+        </suspendOnFailure>
+        <markForSuspension>
+            <retriesBeforeSuspension>0</retriesBeforeSuspension>
+        </markForSuspension>
+    </http>
+</endpoint>

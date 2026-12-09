@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<endpoint name="OpenMeteoGeocodingEP" xmlns="http://ws.apache.org/ns/synapse">
+    <http method="get" uri-template="https://geocoding-api.open-meteo.com/v1/search?name={uri.var.name}&amp;count=10&amp;language=en&amp;format=json">
+        <suspendOnFailure>
+            <initialDuration>-1</initialDuration>
+            <progressionFactor>1.0</progressionFactor>
+        </suspendOnFailure>
+        <markForSuspension>
+            <retriesBeforeSuspension>0</retriesBeforeSuspension>
+        </markForSuspension>
+    </http>
+</endpoint>

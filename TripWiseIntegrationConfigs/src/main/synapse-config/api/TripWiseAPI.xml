@@ -1,0 +1,777 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<api context="/tripwise" name="TripWiseAPI" xmlns="http://ws.apache.org/ns/synapse">
+    <resource methods="GET" url-mapping="/health">
+        <inSequence>
+            <payloadFactory media-type="json">
+                <format>{&#xd;
+  "application": "TripWise",&#xd;
+  "status": "UP",&#xd;
+  "version": "1.0.0"&#xd;
+}</format>
+                <args/>
+            </payloadFactory>
+            <respond/>
+        </inSequence>
+        <outSequence/>
+        <faultSequence/>
+    </resource>
+    <resource methods="GET" uri-template="/destinations/search">
+        <inSequence>
+            <property expression="get-property('query.param.name')" name="searchName" scope="default" type="STRING"/>
+            <filter xpath="string-length(normalize-space(get-property('searchName')))">
+                <then>
+                    <property expression="get-property('searchName')" name="uri.var.name" scope="default" type="STRING"/>
+                    <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+                    <property action="remove" name="REST_URL_POSTFIX" scope="axis2"/>
+                    <call>
+                        <endpoint key="OpenMeteoGeocodingEP"/>
+                    </call>
+                    <respond/>
+                </then>
+                <else>
+                    <property name="HTTP_SC" scope="axis2" type="INTEGER" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>{&#xd;
+                                "error": "VALIDATION_ERROR",&#xd;
+                                "message": "The name query parameter is required."&#xd;
+                            }</format>
+                        <args/>
+                    </payloadFactory>
+                    <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+                    <respond/>
+                </else>
+            </filter>
+        </inSequence>
+        <outSequence/>
+        <faultSequence>
+            <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+            <property name="HTTP_SC" scope="axis2" type="INTEGER" value="502"/>
+            <payloadFactory media-type="json">
+                <format> {&#xd;
+                        "error": "DESTINATION_PROVIDER_ERROR",&#xd;
+                        "message": "The destination search provider could not be reached."&#xd;
+                    }</format>
+                <args/>
+            </payloadFactory>
+            <log level="full">
+                <property name="ERROR" value="TripWise destination search failed"/>
+            </log>
+            <respond/>
+        </faultSequence>
+    </resource>
+    <resource methods="POST" uri-template="/destinations">
+        <inSequence>
+            <property expression="json-eval($.providerLocationId)" name="providerLocationId" scope="default" type="STRING"/>
+            <property expression="json-eval($.name)" name="destinationName" scope="default" type="STRING"/>
+            <property expression="json-eval($.country)" name="country" scope="default" type="STRING"/>
+            <property expression="json-eval($.countryCode)" name="countryCode" scope="default" type="STRING"/>
+            <property expression="json-eval($.latitude)" name="latitude" scope="default" type="STRING"/>
+            <property expression="json-eval($.longitude)" name="longitude" scope="default" type="STRING"/>
+            <property expression="json-eval($.timezone)" name="timezone" scope="default" type="STRING"/>
+            <filter xpath=" string-length(normalize-space(get-property('providerLocationId')))             and&#xa;            string-length(normalize-space(get-property('destinationName')))        and&#xa;            string-length(normalize-space(get-property('country')))         and&#xa;            string-length(normalize-space(get-property('countryCode'))) = 2&#xa;            and&#xa;            string-length(normalize-space(get-property('latitude')))            and&#xa;            string-length(normalize-space(get-property('longitude')))">
+                <then>
+                    <dataServiceCall serviceName="TripWiseDataService">
+                        <operations type="single">
+                            <operation name="saveDestination">
+                                <param name="provider" value="OPEN_METEO"/>
+                                <param evaluator="xml" expression="get-property('providerLocationId')" name="providerLocationId"/>
+                                <param evaluator="xml" expression="get-property('destinationName')" name="name"/>
+                                <param evaluator="xml" expression="get-property('country')" name="country"/>
+                                <param evaluator="xml" expression="get-property('countryCode')" name="countryCode"/>
+                                <param evaluator="xml" expression="get-property('latitude')" name="latitude"/>
+                                <param evaluator="xml" expression="get-property('longitude')" name="longitude"/>
+                                <param evaluator="xml" expression="get-property('timezone')" name="timezone"/>
+                            </operation>
+                        </operations>
+                        <source type="inline"/>
+                        <target type="body"/>
+                    </dataServiceCall>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "id": $1,
+                            "provider": "$2",
+                            "providerLocationId": "$3",
+                            "name": "$4",
+                            "country": "$5",
+                            "countryCode": "$6",
+                            "latitude": $7,
+                            "longitude": $8,
+                            "timezone": "$9"
+                        }
+                    </format>
+                        <args>
+                            <arg evaluator="xml" expression="string((//*[local-name()='id'])[1])"/>
+                            <arg evaluator="xml" expression="string((//*[local-name()='provider'])[1])"/>
+                            <arg evaluator="xml" expression="string((//*[local-name()='providerLocationId'])[1])"/>
+                            <arg evaluator="xml" expression="string((//*[local-name()='name'])[1])"/>
+                            <arg evaluator="xml" expression="string((//*[local-name()='country'])[1])"/>
+                            <arg evaluator="xml" expression="string((//*[local-name()='countryCode'])[1])"/>
+                            <arg evaluator="xml" expression="string((//*[local-name()='latitude'])[1])"/>
+                            <arg evaluator="xml" expression="string((//*[local-name()='longitude'])[1])"/>
+                            <arg evaluator="xml" expression="string((//*[local-name()='timezone'])[1])"/>
+                        </args>
+                    </payloadFactory>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="201"/>
+                    <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+                    <respond/>
+                </then>
+                <else>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "error": "VALIDATION_ERROR",
+                            "message": "Required destination fields are missing or invalid."
+                        }
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+                    <respond/>
+                </else>
+            </filter>
+        </inSequence>
+        <outSequence/>
+        <faultSequence/>
+    </resource>
+    <resource methods="GET" uri-template="/destinations/{id}">
+        <inSequence>
+            <property expression="get-property('uri.var.id')" name="destinationId" scope="default" type="STRING"/>
+            <filter xpath="             string-length(normalize-space(get-property('destinationId'))) > 0             and             number(get-property('destinationId')) > 0             and             number(get-property('destinationId')) = floor(number(get-property('destinationId')))         ">
+                <then>
+                    <dataServiceCall serviceName="TripWiseDataService">
+                        <operations type="single">
+                            <operation name="getDestinationById">
+                                <param evaluator="xml" expression="get-property('destinationId')" name="id"/>
+                            </operation>
+                        </operations>
+                        <source type="inline"/>
+                        <target type="body"/>
+                    </dataServiceCall>
+                    <filter xpath="boolean(//*[local-name()='Destination'])">
+                        <then>
+                            <payloadFactory media-type="json">
+                                <format>
+                                {
+                                    "id": $1,
+                                    "provider": "$2",
+                                    "providerLocationId": "$3",
+                                    "name": "$4",
+                                    "country": "$5",
+                                    "countryCode": "$6",
+                                    "latitude": $7,
+                                    "longitude": $8,
+                                    "timezone": "$9"
+                                }
+                            </format>
+                                <args>
+                                    <arg evaluator="xml" expression="string((//*[local-name()='id'])[1])"/>
+                                    <arg evaluator="xml" expression="string((//*[local-name()='provider'])[1])"/>
+                                    <arg evaluator="xml" expression="string((//*[local-name()='providerLocationId'])[1])"/>
+                                    <arg evaluator="xml" expression="string((//*[local-name()='name'])[1])"/>
+                                    <arg evaluator="xml" expression="string((//*[local-name()='country'])[1])"/>
+                                    <arg evaluator="xml" expression="string((//*[local-name()='countryCode'])[1])"/>
+                                    <arg evaluator="xml" expression="string((//*[local-name()='latitude'])[1])"/>
+                                    <arg evaluator="xml" expression="string((//*[local-name()='longitude'])[1])"/>
+                                    <arg evaluator="xml" expression="string((//*[local-name()='timezone'])[1])"/>
+                                </args>
+                            </payloadFactory>
+                            <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+                            <respond/>
+                        </then>
+                        <else>
+                            <property name="HTTP_SC" scope="axis2" type="STRING" value="404"/>
+                            <payloadFactory media-type="json">
+                                <format>
+                                {
+                                    "error": "DESTINATION_NOT_FOUND",
+                                    "message": "No saved destination exists with this ID."
+                                }
+                            </format>
+                                <args/>
+                            </payloadFactory>
+                            <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+                            <respond/>
+                        </else>
+                    </filter>
+                </then>
+                <else>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "error": "INVALID_DESTINATION_ID",
+                            "message": "Destination ID must be a positive integer."
+                        }
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+                    <respond/>
+                </else>
+            </filter>
+        </inSequence>
+        <outSequence/>
+        <faultSequence/>
+    </resource>
+    <resource methods="POST" uri-template="/trips">
+        <inSequence>
+            <!-- Read JSON request fields -->
+            <property expression="json-eval($.title)" name="title" scope="default" type="STRING"/>
+            <property expression="json-eval($.destinationId)" name="destinationId" scope="default" type="STRING"/>
+            <property expression="json-eval($.startDate)" name="startDate" scope="default" type="STRING"/>
+            <property expression="json-eval($.endDate)" name="endDate" scope="default" type="STRING"/>
+            <property expression="json-eval($.budget)" name="budget" scope="default" type="STRING"/>
+            <property expression="json-eval($.budgetCurrency)" name="budgetCurrency" scope="default" type="STRING"/>
+            <property expression="json-eval($.targetCurrency)" name="targetCurrency" scope="default" type="STRING"/>
+            <log level="custom">
+                <property expression="get-property('title')" name="title"/>
+                <property expression="get-property('destinationId')" name="destinationId"/>
+                <property expression="get-property('startDate')" name="startDate"/>
+                <property expression="get-property('endDate')" name="endDate"/>
+                <property expression="get-property('budget')" name="budget"/>
+                <property expression="get-property('budgetCurrency')" name="budgetCurrency"/>
+                <property expression="get-property('targetCurrency')" name="targetCurrency"/>
+            </log>
+            <!-- Validate required fields -->
+            <filter xpath="             get-property('title') = ''             or get-property('destinationId') = ''             or get-property('startDate') = ''             or get-property('endDate') = ''             or get-property('budget') = ''             or get-property('budgetCurrency') = ''             or get-property('targetCurrency') = ''         ">
+                <then>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "error": "Missing required fields",
+                            "message": "title, destinationId, startDate, endDate, budget, budgetCurrency and targetCurrency are required"
+                        }
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <!-- Validate positive destination ID -->
+            <filter xpath="number(get-property('destinationId')) &lt;= 0 or number(get-property('destinationId')) != number(get-property('destinationId'))">
+                <then>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "error": "Invalid destinationId",
+                            "message": "destinationId must be a positive number"
+                        }
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <!-- Validate date order -->
+            <filter xpath="get-property('endDate') &lt; get-property('startDate')">
+                <then>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "error": "Invalid date range",
+                            "message": "endDate must not be earlier than startDate"
+                        }
+           </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <!-- Validate budget -->
+            <filter xpath="number(get-property('budget')) &lt; 0 or number(get-property('budget')) != number(get-property('budget'))">
+                <then>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "error": "Invalid budget",
+                            "message": "budget must be a non-negative number"
+                        }
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <!-- Validate currency code lengths -->
+            <filter xpath="string-length(get-property('budgetCurrency')) != 3 or string-length(get-property('targetCurrency')) != 3">
+                <then>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "error": "Invalid currency",
+                            "message": "Currency codes must contain exactly three characters"
+                        }
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <!-- Call TripWiseDataService -->
+            <dataServiceCall serviceName="TripWiseDataService">
+                <operations type="single">
+                    <operation name="createTrip">
+                        <param evaluator="xml" expression="get-property('title')" name="title"/>
+                        <param evaluator="xml" expression="get-property('destinationId')" name="destinationId"/>
+                        <param evaluator="xml" expression="get-property('startDate')" name="startDate"/>
+                        <param evaluator="xml" expression="get-property('endDate')" name="endDate"/>
+                        <param evaluator="xml" expression="get-property('budget')" name="budget"/>
+                        <param evaluator="xml" expression="get-property('budgetCurrency')" name="budgetCurrency"/>
+                        <param evaluator="xml" expression="get-property('targetCurrency')" name="targetCurrency"/>
+                    </operation>
+                </operations>
+                <source type="inline"/>
+                <target type="body"/>
+            </dataServiceCall>
+            <!-- Convert Data Service XML result into JSON -->
+            <payloadFactory media-type="json">
+                <format>
+                {
+                    "id": "$1",
+                    "title": "$2",
+                    "destinationId": "$3",
+                    "startDate": "$4",
+                    "endDate": "$5",
+                    "budget": "$6",
+                    "budgetCurrency": "$7",
+                    "targetCurrency": "$8",
+                    "status": "$9"
+                } 
+            </format>
+                <args>
+                    <arg evaluator="xml" expression="//*[local-name()='TripResult']/*[local-name()='Trip']/*[local-name()='id']/text()"/>
+                    <arg evaluator="xml" expression="get-property('title')"/>
+                    <arg evaluator="xml" expression="get-property('destinationId')"/>
+                    <arg evaluator="xml" expression="get-property('startDate')"/>
+                    <arg evaluator="xml" expression="get-property('endDate')"/>
+                    <arg evaluator="xml" expression="get-property('budget')"/>
+                    <arg evaluator="xml" expression="get-property('budgetCurrency')"/>
+                    <arg evaluator="xml" expression="get-property('targetCurrency')"/>
+                    <arg evaluator="xml" expression="//*[local-name()='TripResult']/*[local-name()='Trip']/*[local-name()='status']/text()"/>
+                </args>
+            </payloadFactory>
+            <property name="HTTP_SC" scope="axis2" type="STRING" value="201"/>
+            <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+            <respond/>
+        </inSequence>
+        <outSequence/>
+        <faultSequence>
+            <property name="HTTP_SC" scope="axis2" type="STRING" value="500"/>
+            <payloadFactory media-type="json">
+                <format>
+                {
+                    "error": "Trip creation failed",
+                    "message": "An internal error occurred while creating the trip"
+                }
+            </format>
+                <args/>
+            </payloadFactory>
+            <respond/>
+        </faultSequence>
+    </resource>
+    <resource methods="GET" uri-template="/trips">
+        <inSequence>
+            <dataServiceCall serviceName="TripWiseDataService">
+                <operations type="single">
+                    <operation name="getActiveTrips"/>
+                </operations>
+                <source type="inline"/>
+                <target type="body"/>
+            </dataServiceCall>
+            <log level="full">
+                <property name="GET_ACTIVE_TRIPS" value="Data Service response"/>
+            </log>
+            <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+            <script language="js"><![CDATA[var xml = mc.getPayloadXML();
+    var trips = [];
+
+    var nodes = xml..*::Trip;
+
+    for each (var item in nodes) {
+        trips.push({
+            id: Number(item.*::id.toString()),
+            title: item.*::title.toString(),
+            destinationId: Number(item.*::destinationId.toString()),
+            startDate: item.*::startDate.toString(),
+            endDate: item.*::endDate.toString(),
+            budget: Number(item.*::budget.toString()),
+            budgetCurrency: item.*::budgetCurrency.toString().trim(),
+            targetCurrency: item.*::targetCurrency.toString().trim(),
+            status: item.*::status.toString(),
+            createdAt: item.*::createdAt.toString(),
+            updatedAt: item.*::updatedAt.toString()
+        });
+    }
+
+    mc.setPayloadJSON({trips: trips});]]></script>
+            <respond/>
+        </inSequence>
+        <outSequence/>
+        <faultSequence>
+            <log level="full">
+                <property name="ERROR" value="Failed to retrieve trips"/>
+            </log>
+            <payloadFactory media-type="json">
+                <format>
+                {
+                    "error": "TRIP_RETRIEVAL_FAILED",
+                    "message": "Unable to retrieve trips"
+                }
+            </format>
+                <args/>
+            </payloadFactory>
+            <property name="HTTP_SC" scope="axis2" type="STRING" value="500"/>
+            <respond/>
+        </faultSequence>
+    </resource>
+    <resource methods="GET" uri-template="/trips/{id}">
+        <inSequence>
+            <property expression="get-property('uri.var.id')" name="tripId" scope="default" type="STRING"/>
+            <dataServiceCall serviceName="TripWiseDataService">
+                <operations type="single">
+                    <operation name="getActiveTripById">
+                        <param evaluator="xml" expression="get-property('tripId')" name="id"/>
+                    </operation>
+                </operations>
+                <source type="inline"/>
+                <target type="body"/>
+            </dataServiceCall>
+            <filter xpath="count(//*[local-name()='Trip']) = 0">
+                <then>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "error": "TRIP_NOT_FOUND",
+                            "message": "No active trip found with the supplied ID"
+                        }
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="404"/>
+                    <respond/>
+                </then>
+                <else>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "id": "$1",
+                            "title": "$2",
+                            "destinationId": "$3",
+                            "startDate": "$4",
+                            "endDate": "$5",
+                            "budget": "$6",
+                            "budgetCurrency": "$7",
+                            "targetCurrency": "$8",
+                            "status": "$9",
+                            "createdAt": "$10",
+                            "updatedAt": "$11"
+                        }
+                    </format>
+                        <args>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='id']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='title']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='destinationId' or local-name()='destination_id']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='startDate' or local-name()='start_date']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='endDate' or local-name()='end_date']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='budget']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='budgetCurrency' or local-name()='budget_currency']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='targetCurrency' or local-name()='target_currency']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='status']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='createdAt' or local-name()='created_at']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='updatedAt' or local-name()='updated_at']/text()"/>
+                        </args>
+                    </payloadFactory>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="200"/>
+                    <respond/>
+                </else>
+            </filter>
+        </inSequence>
+        <outSequence/>
+        <faultSequence>
+            <log level="full">
+                <property name="ERROR" value="Failed to retrieve trip"/>
+            </log>
+            <payloadFactory media-type="json">
+                <format>
+                {
+                    "error": "TRIP_RETRIEVAL_FAILED",
+                    "message": "Unable to retrieve trip"
+                }
+  </format>
+                <args/>
+            </payloadFactory>
+            <property name="HTTP_SC" scope="axis2" type="STRING" value="500"/>
+            <respond/>
+        </faultSequence>
+    </resource>
+    <resource methods="DELETE" uri-template="/trips/{id}">
+        <inSequence>
+            <property expression="get-property('uri.var.id')" name="tripId" scope="default" type="STRING"/>
+            <dataServiceCall serviceName="TripWiseDataService">
+                <operations type="single">
+                    <operation name="softDeleteTrip">
+                        <param evaluator="xml" expression="get-property('tripId')" name="id"/>
+                    </operation>
+                </operations>
+                <source type="inline"/>
+                <target type="body"/>
+            </dataServiceCall>
+            <filter xpath="count(//*[local-name()='Trip']) = 0">
+                <then>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "error": "TRIP_NOT_FOUND",
+                            "message": "No active trip found with the supplied ID"
+                        }
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="404"/>
+                    <respond/>
+                </then>
+                <else>
+                    <payloadFactory media-type="json">
+                        <format>
+                        {
+                            "message": "Trip successfully deleted",
+                            "trip": {
+                                "id": "$1",
+                                "title": "$2",
+                                "status": "$3"
+                            }
+                        }
+                    </format>
+                        <args>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='id']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='title']/text()"/>
+                            <arg evaluator="xml" expression="//*[local-name()='Trip']/*[local-name()='status']/text()"/>
+                        </args>
+                    </payloadFactory>
+                    <property name="HTTP_SC" scope="axis2" type="STRING" value="200"/>
+                    <respond/>
+                </else>
+            </filter>
+        </inSequence>
+        <outSequence/>
+        <faultSequence>
+            <log level="full">
+                <property name="ERROR" value="Failed to delete trip"/>
+            </log>
+            <payloadFactory media-type="json">
+                <format>
+                {
+                    "error": "TRIP_DELETE_FAILED",
+                    "message": "Unable to delete trip"
+                }
+            </format>
+                <args/>
+            </payloadFactory>
+            <property name="HTTP_SC" scope="axis2" type="STRING" value="500"/>
+            <respond/>
+        </faultSequence>
+    </resource>
+    <resource methods="POST" uri-template="/trips/{id}/briefings">
+        <inSequence>
+            <property expression="json-eval($.tripId)" name="tripId" scope="default" type="STRING"/>
+            <property expression="json-eval($.destinationId)" name="destinationId" scope="default" type="STRING"/>
+            <property expression="json-eval($.startDate)" name="startDate" scope="default" type="STRING"/>
+            <property expression="json-eval($.endDate)" name="endDate" scope="default" type="STRING"/>
+            <property expression="json-eval($.baseCurrency)" name="baseCurrency" scope="default" type="STRING"/>
+            <property expression="json-eval($.targetCurrency)" name="targetCurrency" scope="default" type="STRING"/>
+            <log level="custom">
+                <property expression="get-property('tripId')" name="tripId"/>
+                <property expression="get-property('destinationId')" name="destinationId"/>
+                <property expression="get-property('startDate')" name="startDate"/>
+                <property expression="get-property('endDate')" name="endDate"/>
+                <property expression="get-property('baseCurrency')" name="baseCurrency"/>
+                <property expression="get-property('targetCurrency')" name="targetCurrency"/>
+            </log>
+            <filter xpath="             get-property('tripId') = ''             or get-property('destinationId') = ''             or get-property('startDate') = ''             or get-property('endDate') = ''                    or get-property('baseCurrency') = ''             or get-property('targetCurrency') = ''         ">
+                <then>
+                    <property name="HTTP_SC" scope="axis2" type="INTEGER" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>&#xd;
+                        {&#xd;
+                            "error": "Missing required fields",&#xd;
+                            "message": "title, destinationId, startDate, endDate, budget, budgetCurrency and targetCurrency are required"&#xd;
+                        }&#xd;
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <filter xpath="number(get-property('tripId')) &lt;= 0 or number(get-property('tripId')) != number(get-property('tripId'))">
+                <then>
+                    <property name="HTTP_ETAG" scope="axis2" type="INTEGER" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>&#xd;
+                        {&#xd;
+                            "error": "Invalid tripId",&#xd;
+                            "message": "tripId must be a positive number"&#xd;
+                        }&#xd;
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <filter xpath="number(get-property('destinationId')) &lt;= 0 or number(get-property('destinationId')) != number(get-property('destinationId'))">
+                <then>
+                    <property name="HTTP_SC" scope="axis2" type="INTEGER" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>&#xd;
+                        {&#xd;
+                            "error": "Invalid destinationId",&#xd;
+                            "message": "destinationId must be a positive number"&#xd;
+                        }&#xd;
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <filter xpath="get-property('endDate') &lt; get-property('startDate')">
+                <then>
+                    <property name="HTTP_SC" scope="axis2" type="INTEGER" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>&#xd;
+                        {&#xd;
+                            "error": "Invalid date range",&#xd;
+                            "message": "endDate must not be earlier than startDate"&#xd;
+                        }&#xd;
+           </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <filter xpath="string-length(get-property('baseCurrency')) != 3 or string-length(get-property('targetCurrency')) != 3">
+                <then>
+                    <property name="HTTP_SC" scope="axis2" type="INTEGER" value="400"/>
+                    <payloadFactory media-type="json">
+                        <format>&#xd;
+                        {&#xd;
+                            "error": "Invalid currency",&#xd;
+                            "message": "Currency codes must contain exactly three characters"&#xd;
+                        }&#xd;
+                    </format>
+                        <args/>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else/>
+            </filter>
+            <dataServiceCall serviceName="TripWiseDataService">
+                <operations type="single">
+                    <operation name="createBriefingSnapshot">
+                        <param evaluator="xml" expression="get-property('tripId')" name="tripId"/>
+                        <param evaluator="xml" expression="get-property('destinationId')" name="destinationId"/>
+                        <param evaluator="xml" expression="get-property('startDate')" name="startDate"/>
+                        <param evaluator="xml" expression="get-property('endDate')" name="endDate"/>
+                        <param evaluator="xml" expression="get-property('baseCurrency')" name="baseCurrency"/>
+                        <param evaluator="xml" expression="get-property('targetCurrency')" name="targetCurrency"/>
+                    </operation>
+                </operations>
+                <source type="inline"/>
+                <target type="body"/>
+            </dataServiceCall>
+            <enrich>
+                <source clone="true" type="body"/>
+                <target property="snapshotResponse" type="property"/>
+            </enrich>
+            <property expression="//*[local-name()='Briefing']/*[local-name()='id']/text()" name="briefingId" scope="default" type="STRING"/>
+            <dataServiceCall serviceName="TripWiseDataService">
+                <operations type="single">
+                    <operation name="createBriefingProviderJobs">
+                        <param evaluator="xml" expression="get-property('briefingId')" name="briefingId"/>
+                    </operation>
+                </operations>
+                <source type="inline"/>
+                <target type="body"/>
+            </dataServiceCall>
+            <enrich>
+                <source clone="true" property="snapshotResponse" type="property"/>
+                <target type="body"/>
+            </enrich>
+            <payloadFactory media-type="json">
+                <format>{&#xd;
+	"snapshots":[&#xd;
+                {&#xd;
+                    "id": "$1",&#xd;
+                    "tripId": "$2",&#xd;
+                    "destinationId": "$3",&#xd;
+                    "startDate": "$4",&#xd;
+                    "endDate": "$5",&#xd;
+                    "baseCurrency": "$6",&#xd;
+                    "targetCurrency": "$7",&#xd;
+                    "status": "$8"&#xd;
+                } &#xd;
+]&#xd;
+	 "providers": [&#xd;
+                {&#xd;
+                    "provider": "WEATHER",&#xd;
+                    "status": "PENDING"&#xd;
+                },&#xd;
+                {&#xd;
+                    "provider": "HOLIDAYS",&#xd;
+                    "status": "PENDING"&#xd;
+                },&#xd;
+                {&#xd;
+                    "provider": "EXCHANGE_RATE",&#xd;
+                    "status": "PENDING"&#xd;
+                }&#xd;
+            ]&#xd;
+         }   </format>
+                <args>
+                    <arg evaluator="xml" expression="//*[local-name()='Briefing']/*[local-name()='id']/text()"/>
+                    <arg evaluator="xml" expression="//*[local-name()='Briefing']/*[local-name()='trip_id']/text()"/>
+                    <arg evaluator="xml" expression="//*[local-name()='Briefing']/*[local-name()='destinationId' or local-name()='destination_id']/text()"/>
+                    <arg evaluator="xml" expression="//*[local-name()='Briefing']/*[local-name()='startDate' or local-name()='start_date']/text()"/>
+                    <arg evaluator="xml" expression="//*[local-name()='Briefing']/*[local-name()='endDate' or local-name()='end_date']/text()"/>
+                    <arg evaluator="xml" expression="//*[local-name()='Briefing']/*[local-name()='baseCurrency' or local-name()='base_currency']/text()"/>
+                    <arg evaluator="xml" expression="//*[local-name()='Briefing']/*[local-name()='targetCurrency' or local-name()='target_currency']/text()"/>
+                    <arg evaluator="xml" expression="//*[local-name()='Briefing']/*[local-name()='status']/text()"/>
+                </args>
+            </payloadFactory>
+            <property name="HTTP_SC" scope="axis2" type="INTEGER" value="201"/>
+            <property name="messageType" scope="axis2" type="STRING" value="application/json"/>
+            <respond/>
+        </inSequence>
+        <outSequence/>
+        <faultSequence/>
+    </resource>
+    <resource methods="GET" uri-template="/internal/holidays/{briefingId}">
+        <inSequence>
+            <!-- Read the briefing ID from the URL -->
+            <property expression="get-property('uri.var.briefingId')" name="briefingId" scope="default" type="STRING"/>
+            <!-- Run the holidays provider sequence -->
+            <log level="custom">
+                <property expression="get-property('briefingId')" name="DEBUG_API_BRIEFING_ID"/>
+                <property expression="get-property('uri.var.briefingId')" name="DEBUG_URI_BRIEFING_ID"/>
+            </log>
+            <sequence key="TripWiseFetchHolidaysSequence"/>
+            <!-- Return the provider's JSON response -->
+            <respond/>
+        </inSequence>
+        <outSequence/>
+        <faultSequence/>
+    </resource>
+</api>

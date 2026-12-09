@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?><artifacts>
+    <artifact name="TripWiseAPI" groupId="com.example.api" version="1.0.0" type="synapse/api" serverRole="EnterpriseServiceBus">
+        <file>src/main/synapse-config/api/TripWiseAPI.xml</file>
+    </artifact>
+    <artifact name="TripWiseAPI_swagger" groupId="com.example.metadata" version="1.0.0" type="synapse/metadata" serverRole="EnterpriseServiceBus">
+        <file>src/main/resources/metadata/TripWiseAPI_swagger.yaml</file>
+    </artifact>
+    <artifact name="TripWiseAPI_metadata" groupId="com.example.metadata" version="1.0.0" type="synapse/metadata" serverRole="EnterpriseServiceBus">
+        <file>src/main/resources/metadata/TripWiseAPI_metadata.yaml</file>
+    </artifact>
+    <artifact name="OpenMeteoGeocodingEP" groupId="com.example.endpoint" version="1.0.0" type="synapse/endpoint" serverRole="EnterpriseServiceBus">
+        <file>src/main/synapse-config/endpoints/OpenMeteoGeocodingEP.xml</file>
+    </artifact>
+    <artifact name="TripWiseProviderJobWorkerSequence" groupId="com.example.sequence" version="1.0.0" type="synapse/sequence" serverRole="EnterpriseServiceBus">
+        <file>src/main/synapse-config/sequences/TripWiseProviderJobWorkerSequence.xml</file>
+    </artifact>
+    <artifact name="TripWiseProviderJobWorkerTask" groupId="com.example.task" version="1.0.0" type="synapse/task" serverRole="EnterpriseServiceBus">
+        <file>src/main/synapse-config/tasks/TripWiseProviderJobWorkerTask.xml</file>
+    </artifact>
+    <artifact name="OpenMeteoForecastEP" groupId="com.example.endpoint" version="1.0.0" type="synapse/endpoint" serverRole="EnterpriseServiceBus">
+        <file>src/main/synapse-config/endpoints/OpenMeteoForecastEP.xml</file>
+    </artifact>
+    <artifact name="NagerHolidaysEP" groupId="com.example.endpoint" version="1.0.0" type="synapse/endpoint" serverRole="EnterpriseServiceBus">
+        <file>src/main/synapse-config/endpoints/NagerHolidaysEP.xml</file>
+    </artifact>
+    <artifact name="FrankfurterRateEP" groupId="com.example.endpoint" version="1.0.0" type="synapse/endpoint" serverRole="EnterpriseServiceBus">
+        <file>src/main/synapse-config/endpoints/FrankfurterRateEP.xml</file>
+    </artifact>
+    <artifact name="TripWiseFetchHolidaysSequence" groupId="com.example.sequence" version="1.0.0" type="synapse/sequence" serverRole="EnterpriseServiceBus">
+        <file>src/main/synapse-config/sequences/TripWiseFetchHolidaysSequence.xml</file>
+    </artifact>
+</artifacts>
